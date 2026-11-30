@@ -1,11 +1,13 @@
-import { readFileSync } from "node:fs";
-import { useState } from "react";
+import { readFileSync, watch } from "node:fs";
+import { useEffect, useState } from "react";
 import { Action, ActionPanel, Icon, List } from "@vicinae/api";
 
 type Notification = { time: number; app: string; title: string; body: string };
 
 // Written by notification-logger.sh; the runtime dir is cleared on logout/reboot.
-const LOG = `${process.env.XDG_RUNTIME_DIR}/notification-history.jsonl`;
+const DIR = process.env.XDG_RUNTIME_DIR ?? "";
+const FILE = "notification-history.jsonl";
+const LOG = `${DIR}/${FILE}`;
 
 function load(): Notification[] | null {
   let text: string;
@@ -43,7 +45,13 @@ const when = (ms: number) => {
 };
 
 export default function History() {
-  const [items] = useState(load);
+  const [items, setItems] = useState(load);
+
+  // Reload whenever the logger appends. Watch the directory so this also works if the file appears later.
+  useEffect(() => {
+    const watcher = watch(DIR, (_, name) => name === FILE && setItems(load()));
+    return () => watcher.close();
+  }, []);
 
   if (!items?.length) {
     return (
@@ -60,11 +68,13 @@ export default function History() {
   return (
     <List isShowingDetail searchBarPlaceholder="Search notifications...">
       {items.map((n, i) => {
+        const id = String(items.length - 1 - i);
         const title = plain(n.title) || n.app;
         const body = plain(n.body);
         return (
           <List.Item
-            key={i}
+            key={id}
+            id={id}
             icon={Icon.Bell}
             title={title}
             keywords={[n.app, body]}
