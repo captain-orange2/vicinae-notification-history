@@ -1,0 +1,11 @@
+[Unit]
+Description=Log desktop notifications for the Vicinae notification history
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+ExecStart=%h/.local/bin/notification-logger
+Restart=on-failure
+
+[Install]
+WantedBy=graphical-session.target
